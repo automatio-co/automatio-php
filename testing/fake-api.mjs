@@ -16,12 +16,14 @@ A heat pump moves heat instead of making it. See [the first source](https://exam
 - It takes heat from the air
 - It gives **heat** to the house
 
-<script>window.automatioInjected = true</script><img src=x onerror="window.automatioInjected = true">
+It works in winter too, and uses less electricity than an electric heater.
 
 ## Sources
 
 1. [Example](https://example.com/one)
 `;
+
+const HOSTILE = `\n<script>window.automatioInjected = true</script><img src=x onerror="window.automatioInjected = true">\n\n[a](javascript:window.automatioInjected=true)\n`;
 
 const server = createServer(async (request, response) => {
   const chunks = [];
@@ -40,7 +42,7 @@ const server = createServer(async (request, response) => {
   if (path === "/me") return send(200, { key: { id: "k", name: "test" }, capabilities: {}, limits: {} });
   if (path === "/agent" && request.method === "POST") {
     const id = tasks.get(body.idempotencyKey)?.id ?? `job-${tasks.size + 1}`;
-    if (!tasks.has(body.idempotencyKey)) tasks.set(body.idempotencyKey, { id, looks: 0 });
+    if (!tasks.has(body.idempotencyKey)) tasks.set(body.idempotencyKey, { id, looks: 0, hostile: body.goal.includes("[hostile]") });
     return send(202, { jobId: id, conversationId: id, status: "running" });
   }
   const job = path.match(/^\/agent\/(.+)$/);
@@ -50,7 +52,7 @@ const server = createServer(async (request, response) => {
     task.looks += 1;
     return send(200, task.looks < 2
       ? { jobId: task.id, status: "running", creditsSpent: 3 }
-      : { jobId: task.id, status: "completed", result: ANSWER, creditsSpent: 36 });
+      : { jobId: task.id, status: "completed", result: task.hostile ? ANSWER + HOSTILE : ANSWER, creditsSpent: 36 });
   }
   if (path === "/tools/web_read_url") {
     return send(200, { success: true, data: { url: body.url, title: "Example Domain", content: "# Example Domain\n\nThis page is for examples.", length: 44 } });

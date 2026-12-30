@@ -4,13 +4,18 @@ import assert from "node:assert/strict";
 
 export async function checkDesk(page, { draft = true, shot, root = ".automatio-desk" } = {}) {
   const desk = page.locator(root).first();
-  await desk.locator(".automatio-desk__kind").nth(1).click();
-  await desk.locator("textarea").fill("Write about heat pumps for home owners.");
-  await desk.getByRole("button", { name: "Start" }).click();
-  await desk.locator(".automatio-desk__body h2").first().waitFor({ timeout: 40_000 });
+  const ask = async (text) => {
+    await desk.locator(".automatio-desk__kind").nth(1).click();
+    await desk.locator("textarea").fill(text);
+    await desk.getByRole("button", { name: "Start" }).click();
+    await desk.locator(".automatio-desk__body h2").first().waitFor({ timeout: 40_000 });
+  };
+  await ask("Heat pumps [hostile]");
   assert.match(await desk.locator(".automatio-desk__body").innerText(), /moves heat instead of making it/);
   assert.equal(await page.evaluate(() => window.automatioInjected), undefined, "HTML from an answer was run");
   assert.equal(await desk.locator(".automatio-desk__body img, .automatio-desk__body script").count(), 0);
+  await desk.getByRole("button", { name: "New question" }).click();
+  await ask("Write about heat pumps for home owners.");
   if (shot) await page.screenshot({ path: shot, fullPage: true });
 
   let saved = null;
