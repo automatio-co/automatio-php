@@ -52,6 +52,14 @@ final class MarkdownTest extends TestCase
         ];
     }
 
+    public function testClean(): void
+    {
+        self::assertSame(
+            "[a](https://a.example) [b](#) [c](#) &lt;b>\n[d]: #\n[e]: https://e.example",
+            Markdown::clean("[a](https://a.example) [b](javascript:alert(1) [c]( data:x)![p](https://t.example/p.png) <b>\n[d]: javascript:1\n[e]: https://e.example")
+        );
+    }
+
     public function testTitle(): void
     {
         self::assertSame('A & B', Markdown::title("\n# A & **B** #\n\nText"));
