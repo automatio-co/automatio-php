@@ -2,7 +2,7 @@
 //   await checkDesk(page, { draft: true, shot: "panel.png" })   -> text of the message after saving, and the link
 import assert from "node:assert/strict";
 
-export async function checkDesk(page, { draft = true, shot, root = ".automatio-desk" } = {}) {
+export async function checkDesk(page, { draft = true, shot, root = ".automatio-desk", save = "Save as draft", open = "Open the draft" } = {}) {
   const desk = page.locator(root).first();
   const ask = async (text) => {
     await desk.locator(".automatio-desk__kind").nth(1).click();
@@ -20,8 +20,8 @@ export async function checkDesk(page, { draft = true, shot, root = ".automatio-d
 
   let saved = null;
   if (draft) {
-    await desk.getByRole("button", { name: "Save as draft" }).click();
-    const link = desk.getByRole("link", { name: "Open the draft" });
+    await desk.getByRole("button", { name: save }).click();
+    const link = desk.getByRole("link", { name: open });
     await link.waitFor({ timeout: 20_000 });
     saved = { message: await desk.locator(".automatio-desk__state").innerText(), url: await link.evaluate((a) => a.href) };
   }
