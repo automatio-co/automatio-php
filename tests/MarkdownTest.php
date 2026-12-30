@@ -12,6 +12,7 @@ final class MarkdownTest extends TestCase
     public function testBlocks(): void
     {
         $html = Markdown::toHtml("# Title\n\nOne **bold** `code`\n\n- a\n- b\n  more\n\n1. x\n\n| A | B |\n|---|---|\n| 1 | [s](https://s.example/a_(b)) |\n\n```\n<b>\n```\n> said");
+        self::assertSame('<p><em>a b</em> 2*3*4 * x * <strong>b</strong></p>', Markdown::toHtml('*a b* 2*3*4 * x * **b**'));
         foreach (['<h2>Title</h2>', '<strong>bold</strong>', '<code>code</code>', '<ul><li>a</li><li>b<br>more</li></ul>', '<ol><li>x</li></ol>', '<th>A</th>', 'href="https://s.example/a_(b)"', '<pre><code>&lt;b&gt;</code></pre>', '<blockquote><p>said</p></blockquote>'] as $part) {
             self::assertStringContainsString($part, $html);
         }
@@ -26,7 +27,7 @@ final class MarkdownTest extends TestCase
         self::assertTrue(@$document->loadHTML('<?xml encoding="UTF-8"><body>' . $html . '</body>'));
         foreach ((new \DOMXPath($document))->query('//body//*') ?: [] as $node) {
             self::assertInstanceOf(\DOMElement::class, $node);
-            self::assertContains($node->nodeName, ['h2', 'h3', 'h4', 'p', 'br', 'ul', 'ol', 'li', 'strong', 'code', 'pre', 'blockquote', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'a']);
+            self::assertContains($node->nodeName, ['h2', 'h3', 'h4', 'p', 'br', 'ul', 'ol', 'li', 'strong', 'em', 'code', 'pre', 'blockquote', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'a']);
             foreach ($node->attributes ?? [] as $attribute) {
                 self::assertContains($attribute->nodeName, ['href', 'target', 'rel']);
             }

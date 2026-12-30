@@ -162,6 +162,7 @@ final class Markdown
         );
         $text = self::escape($text);
         $text = (string) preg_replace('/\*\*(.+?)\*\*/', '<strong>$1</strong>', $text);
+        $text = (string) preg_replace('/(?<![*\\\\\w])\*([^*\s](?:[^*]*[^*\s])?)\*(?![*\w])/', '<em>$1</em>', $text);
         $text = (string) preg_replace('/`([^`]+)`/', '<code>$1</code>', $text);
         $text = self::unescape($text);
         return (string) preg_replace_callback(

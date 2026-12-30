@@ -12,7 +12,7 @@ namespace Automatio;
  */
 class Client
 {
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.0.1';
     public const BASE_URL = 'https://automatio.ai/api/v1';
     public const KEYS_URL = 'https://automatio.ai/integrations?tab=api-keys';
 
@@ -198,7 +198,7 @@ class Client
                 throw new AutomatioException('The request could not be written as JSON.', 400);
             }
         }
-        [$status, $text] = ($this->transport)($method, self::BASE_URL . $path, $headers, $json, $timeout);
+        [$status, $text] = ($this->transport)($method, self::baseUrl() . $path, $headers, $json, $timeout);
         $answer = json_decode($text, true);
         if ($status >= 200 && $status < 300 && is_array($answer) && ($answer['success'] ?? true) !== false) {
             return $answer;
@@ -208,6 +208,13 @@ class Client
             $status,
             is_array($answer) && isset($answer['code']) && is_string($answer['code']) ? $answer['code'] : ''
         );
+    }
+
+    /** The API's address. A test server can take its place through the environment variable AUTOMATIO_BASE_URL. */
+    private static function baseUrl(): string
+    {
+        $url = getenv('AUTOMATIO_BASE_URL');
+        return is_string($url) && $url !== '' ? rtrim($url, '/') : self::BASE_URL;
     }
 
     /**
@@ -255,7 +262,7 @@ class Client
             CURLOPT_HTTPHEADER => $lines,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => false,
-            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_PROTOCOLS => strncmp($url, 'https://', 8) === 0 ? CURLPROTO_HTTPS : CURLPROTO_HTTP,
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT => $timeout,
         ]);
