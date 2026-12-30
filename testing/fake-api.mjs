@@ -25,6 +25,10 @@ It works in winter too, and uses less electricity than an electric heater.
 
 const HOSTILE = `\n<script>window.automatioInjected = true</script><img src=x onerror="window.automatioInjected = true">\n\n[a](javascript:window.automatioInjected=true)\n`;
 
+// Template code of the content systems, as a page on the web could put it into an answer.
+export const TEMPLATE = ANSWER.replace("# Heat pumps in short", "# Heat pumps {{date::Y}}") +
+  "\nMarks: {{ 7*7 }} {% set x = 1 %} {user:1:email} [sitetree_link,id=1] {{date::Y}} end.\n";
+
 const server = createServer(async (request, response) => {
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
@@ -42,7 +46,7 @@ const server = createServer(async (request, response) => {
   if (path === "/me") return send(200, { key: { id: "k", name: "test" }, capabilities: {}, limits: {} });
   if (path === "/agent" && request.method === "POST") {
     const id = tasks.get(body.idempotencyKey)?.id ?? `job-${tasks.size + 1}`;
-    if (!tasks.has(body.idempotencyKey)) tasks.set(body.idempotencyKey, { id, looks: 0, hostile: body.goal.includes("[hostile]") });
+    if (!tasks.has(body.idempotencyKey)) tasks.set(body.idempotencyKey, { id, looks: 0, hostile: body.goal.includes("[hostile]"), template: body.goal.includes("[template]") });
     return send(202, { jobId: id, conversationId: id, status: "running" });
   }
   const job = path.match(/^\/agent\/(.+)$/);
@@ -52,7 +56,7 @@ const server = createServer(async (request, response) => {
     task.looks += 1;
     return send(200, task.looks < 2
       ? { jobId: task.id, status: "running", creditsSpent: 3 }
-      : { jobId: task.id, status: "completed", result: task.hostile ? ANSWER + HOSTILE : ANSWER, creditsSpent: 36 });
+      : { jobId: task.id, status: "completed", result: task.template ? TEMPLATE : task.hostile ? ANSWER + HOSTILE : ANSWER, creditsSpent: 36 });
   }
   if (path === "/tools/web_read_url") {
     return send(200, { success: true, data: { url: body.url, title: "Example Domain", content: "# Example Domain\n\nThis page is for examples.", length: 44 } });
