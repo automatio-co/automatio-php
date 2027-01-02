@@ -43,6 +43,42 @@ final class DeskTest extends TestCase
         self::assertStringNotContainsString('script', $saved[1]);
     }
 
+    /** A task once began its answer with "I have everything confirmed. Here is the product description". */
+    public function testARemarkBeforeTheDraftIsNotAPartOfIt(): void
+    {
+        $remark = "I have everything confirmed. Here is the article.\n\n";
+        $article = "# Heat pumps\n\nText with a [source](https://a.example).";
+        foreach ([
+            $remark . "=== TEXT ===\n" . $article,
+            $remark . "**=== TEXT ===**\r\n\n" . $article . "\n",
+            "=== TEXT ===\n" . $article,
+            $article,
+            $article . "\n\n=== TEXT ===\n",
+        ] as $result) {
+            $done = [200, ['jobId' => 'job-1', 'status' => 'completed', 'result' => $result]];
+            $saved = [];
+            $desk = new Desk(new Client('k', new FakeApi([202, ['jobId' => 'job-1', 'status' => 'running']], $done, $done)), 'k', '7', static function (string $title, string $html, string $markdown) use (&$saved): array {
+                $saved = [$title, $html, $markdown];
+                return [];
+            });
+            $ref = $desk->handle(['do' => 'ask', 'kind' => 'draft', 'text' => 'Heat pumps', 'intent' => self::INTENT])['ref'];
+            $seen = $desk->handle(['do' => 'look', 'ref' => $ref]);
+            self::assertSame('Heat pumps', $seen['title']);
+            self::assertSame($article, $seen['markdown']);
+            $desk->handle(['do' => 'draft', 'ref' => $ref]);
+            self::assertSame(['Heat pumps', "<p>Text with a <a href=\"https://a.example\" target=\"_blank\" rel=\"noopener noreferrer nofollow\">source</a>.</p>", 'Text with a [source](https://a.example).'], $saved);
+        }
+        self::assertStringContainsString("holds only === TEXT ===", Desk::goal('draft', 'Heat pumps'));
+    }
+
+    public function testWithoutTheLineTheWholeAnswerStays(): void
+    {
+        $result = "Heat pumps\n===\n\nThe text === TEXT === goes on.";
+        $desk = new Desk(new Client('k', new FakeApi([202, ['jobId' => 'j']], [200, ['status' => 'completed', 'result' => $result]])), 'k', '7');
+        $ref = $desk->handle(['do' => 'ask', 'kind' => 'draft', 'text' => 'x', 'intent' => self::INTENT])['ref'];
+        self::assertSame($result, $desk->handle(['do' => 'look', 'ref' => $ref])['markdown']);
+    }
+
     public function testTheSameIntentIsTheSameTaskAndAnotherPersonHasTheirOwn(): void
     {
         $started = [202, ['jobId' => 'job-1', 'status' => 'running']];
